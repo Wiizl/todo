@@ -56,15 +56,30 @@ public static class Store
     {
         try
         {
-            var data = new AppData
-            {
-                Categories = Categories.ToList(),
-                Beers = Beers.ToList(),
-                Events = Events.ToList(),
-                Karaoke = Karaoke.ToList(),
-            };
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(data, Options));
+            File.WriteAllText(FilePath, Serialize());
         }
         catch { }
+        CloudSync.ScheduleUpload();
+    }
+
+    /// <summary>Current data in the data.json format.</summary>
+    public static string Serialize() => JsonSerializer.Serialize(new AppData
+    {
+        Categories = Categories.ToList(),
+        Beers = Beers.ToList(),
+        Events = Events.ToList(),
+        Karaoke = Karaoke.ToList(),
+    }, Options);
+
+    public static bool IsEmpty => Categories.Count == 0 && Beers.Count == 0 && Events.Count == 0 && Karaoke.Count == 0;
+
+    /// <summary>Replaces everything with a downloaded backup (main thread only). Pages must be rebuilt afterwards,
+    /// because the collections are new objects.</summary>
+    public static void ReplaceWith(string json)
+    {
+        JsonDocument.Parse(json).Dispose();   // refuse anything that is not JSON before touching the file
+        File.WriteAllText(FilePath, json);
+        Categories = new(); Beers = new(); Events = new(); Karaoke = new();
+        Load();
     }
 }

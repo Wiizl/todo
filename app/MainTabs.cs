@@ -14,6 +14,7 @@ public class MainTabs : Microsoft.Maui.Controls.TabbedPage
         Children.Add(Wrap(new BeerPage(), "Beer", "🍺"));
         Children.Add(Wrap(new KaraokePage(), "Karaoke", "🎤"));
         Children.Add(Wrap(new EventsPage(), "Events", "🎉"));
+        Children.Add(Wrap(new AccountPage(), "Backup", "☁️"));
 
         // no page-by-page scrolling through the tabs in between
         this.On<Microsoft.Maui.Controls.PlatformConfiguration.Android>().SetIsSmoothScrollEnabled(false);
@@ -25,6 +26,48 @@ public class MainTabs : Microsoft.Maui.Controls.TabbedPage
 
         _previous = CurrentPage as NavigationPage;
         CurrentPageChanged += OnTabChanged;
+        Loaded += (_, _) => Dispatcher.Dispatch(ShrinkTabLabels);
+    }
+
+    /// <summary>The tab titles are a little smaller than Android's default (14sp), so all five fit across the screen.</summary>
+    const float TabTextSp = 11;
+
+    static void ShrinkTabLabels()
+    {
+#if ANDROID
+        static T? Find<T>(Android.Views.View? v) where T : Android.Views.View
+        {
+            if (v is T match) return match;
+            if (v is Android.Views.ViewGroup g)
+                for (int i = 0; i < g.ChildCount; i++)
+                    if (Find<T>(g.GetChildAt(i)) is { } found) return found;
+            return null;
+        }
+
+        var tabs = Find<Google.Android.Material.Tabs.TabLayout>(Microsoft.Maui.ApplicationModel.Platform.CurrentActivity?.Window?.DecorView);
+        if (tabs == null) return;
+        var metrics = tabs.Resources!.DisplayMetrics!;
+        float px = Android.Util.TypedValue.ApplyDimension(Android.Util.ComplexUnitType.Sp, TabTextSp, metrics);
+        int pad = (int)Android.Util.TypedValue.ApplyDimension(Android.Util.ComplexUnitType.Dip, 2, metrics);
+
+        // TabLayout puts its own text size back whenever a tab is measured, so change that value too
+        try
+        {
+            var field = Java.Lang.Class.FromType(typeof(Google.Android.Material.Tabs.TabLayout)).GetDeclaredField("tabTextSize");
+            field.Accessible = true;
+            field.SetFloat(tabs, px);
+        }
+        catch { /* field not found in this Material version: the per-tab size below still applies */ }
+
+        for (int i = 0; i < tabs.TabCount; i++)
+        {
+            var view = tabs.GetTabAt(i)?.View;
+            if (view == null) continue;
+            view.SetPadding(pad, view.PaddingTop, pad, view.PaddingBottom);
+            Find<Android.Widget.TextView>(view)?.SetTextSize(Android.Util.ComplexUnitType.Px, px);
+        }
+        tabs.RequestLayout();
+#endif
     }
 
     async void OnTabChanged(object? sender, EventArgs e)

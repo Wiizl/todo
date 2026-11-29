@@ -26,6 +26,7 @@ public partial class App : Application
         ApplyTheme();
         RequestedThemeChanged += (_, _) => ApplyTheme();
         Store.Load();
+        _ = CloudSync.InitAsync();
     }
 
     void ApplyTheme()

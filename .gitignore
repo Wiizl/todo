@@ -1,8 +1,13 @@
-﻿################################################################################
-# This .gitignore file was automatically created by Microsoft(R) Visual Studio.
 ################################################################################
+# Visual Studio
+################################################################################
+.vs/
 
-/obj
-/.vs
-/bin/Release/net10.0-android
-/bin/Debug/net10.0-android
+# App (app/)
+app/bin/
+app/obj/
+
+# REST API (server/)
+server/**/bin/
+server/**/obj/
+server/**/App_Data/

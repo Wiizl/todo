@@ -13,7 +13,7 @@ public static partial class CloudSync
 {
     /// <summary>Address of the deployed API (Cloud Run service URL), without a trailing slash.
     /// Debug builds can use the API running on this PC instead, see CloudSync.Debug.cs.</summary>
-    public const string ApiUrl = UseLocalApi ? LocalApiUrl : "https://REPLACE-WITH-CLOUD-RUN-URL.run.app";
+    public const string ApiUrl = UseLocalApi ? LocalApiUrl : "https://todolists-api-197793461634.europe-west1.run.app";
 
     const string TokenKey = "sync_token", UserKey = "sync_user";
     const string VersionPref = "sync_version", LastBackupPref = "sync_last_backup", DirtyPref = "sync_dirty", TokenDatePref = "sync_token_date";

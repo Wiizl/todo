@@ -51,7 +51,7 @@
                 </CollectionView.ItemTemplate>
             </CollectionView>
 
-            <Button Grid.Row="2" Text="＋  Add new" Style="{StaticResource PrimaryButton}" Clicked="OnAdd" />
+            <Button Grid.Row="2" Text="＋  Add song" Style="{StaticResource PrimaryButton}" Clicked="OnAdd" />
         </Grid>
 
         <c:DialogOverlay x:Name="Dialog" />

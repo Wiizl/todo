@@ -63,13 +63,20 @@ public static class Store
     }
 
     /// <summary>Current data in the data.json format.</summary>
-    public static string Serialize() => JsonSerializer.Serialize(new AppData
+    public static string Serialize()
     {
-        Categories = Categories.ToList(),
-        Beers = Beers.ToList(),
-        Events = Events.ToList(),
-        Karaoke = Karaoke.ToList(),
-    }, Options);
+        // reviews from before types existed have no Type: they are beers, and are written as such from now on
+        foreach (var b in Beers)
+            b.Type ??= Beer.TypeBeer;
+
+        return JsonSerializer.Serialize(new AppData
+        {
+            Categories = Categories.ToList(),
+            Beers = Beers.ToList(),
+            Events = Events.ToList(),
+            Karaoke = Karaoke.ToList(),
+        }, Options);
+    }
 
     public static bool IsEmpty => Categories.Count == 0 && Beers.Count == 0 && Events.Count == 0 && Karaoke.Count == 0;
 

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:c="clr-namespace:TodoLists.Controls"
              x:Class="TodoLists.BeerEditPage"
              NavigationPage.HasNavigationBar="False"
              BackgroundColor="{DynamicResource PageBg}">
@@ -10,6 +11,13 @@
             <Setter Property="FontAttributes" Value="Bold" />
             <Setter Property="TextColor" Value="{DynamicResource TextMuted}" />
             <Setter Property="Margin" Value="4,14,0,6" />
+        </Style>
+        <Style x:Key="TypeTile" TargetType="Border">
+            <Setter Property="BackgroundColor" Value="{DynamicResource Surface2}" />
+            <Setter Property="StrokeThickness" Value="2" />
+            <Setter Property="Stroke" Value="Transparent" />
+            <Setter Property="StrokeShape" Value="RoundRectangle 16" />
+            <Setter Property="Padding" Value="0,10" />
         </Style>
     </ContentPage.Resources>
 
@@ -26,10 +34,44 @@
 
         <ScrollView Grid.Row="1">
             <VerticalStackLayout Padding="2,0,2,24">
+                <Label Text="Type" Style="{StaticResource FieldLabel}" />
+                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10">
+                    <Border x:Name="TypeBeer" Grid.Column="0" Style="{StaticResource TypeTile}">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnTypeTapped" CommandParameter="beer" />
+                        </Border.GestureRecognizers>
+                        <VerticalStackLayout Spacing="2" InputTransparent="True">
+                            <Label Text="🍺" FontSize="28" HorizontalOptions="Center" />
+                            <Label Text="Beer" FontSize="13" FontAttributes="Bold" HorizontalOptions="Center"
+                                   TextColor="{DynamicResource TextMain}" />
+                        </VerticalStackLayout>
+                    </Border>
+                    <Border x:Name="TypeShots" Grid.Column="1" Style="{StaticResource TypeTile}">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnTypeTapped" CommandParameter="shots" />
+                        </Border.GestureRecognizers>
+                        <VerticalStackLayout Spacing="2" InputTransparent="True">
+                            <Label Text="🥃" FontSize="28" HorizontalOptions="Center" />
+                            <Label Text="Shots" FontSize="13" FontAttributes="Bold" HorizontalOptions="Center"
+                                   TextColor="{DynamicResource TextMain}" />
+                        </VerticalStackLayout>
+                    </Border>
+                    <Border x:Name="TypePlace" Grid.Column="2" Style="{StaticResource TypeTile}">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnTypeTapped" CommandParameter="place" />
+                        </Border.GestureRecognizers>
+                        <VerticalStackLayout Spacing="2" InputTransparent="True">
+                            <Label Text="🏠" FontSize="28" HorizontalOptions="Center" />
+                            <Label Text="Place" FontSize="13" FontAttributes="Bold" HorizontalOptions="Center"
+                                   TextColor="{DynamicResource TextMain}" />
+                        </VerticalStackLayout>
+                    </Border>
+                </Grid>
+
                 <Label Text="Title" Style="{StaticResource FieldLabel}" />
                 <Border x:Name="TitleBorder" BackgroundColor="{DynamicResource Surface2}" StrokeThickness="2"
                         Stroke="Transparent" StrokeShape="RoundRectangle 16" Padding="16,0">
-                    <Entry x:Name="TitleEntry" Keyboard="Text" Placeholder="Beer name" MaxLength="80" HeightRequest="52"
+                    <Entry x:Name="TitleEntry" Keyboard="Text" Placeholder="Name" MaxLength="80" HeightRequest="52"
                            FontSize="16" BackgroundColor="Transparent"
                            TextColor="{DynamicResource TextMain}" PlaceholderColor="{DynamicResource TextMuted}"
                            Focused="OnFieldFocused" Unfocused="OnFieldUnfocused" />
@@ -38,36 +80,32 @@
                 <Label Text="Comment" Style="{StaticResource FieldLabel}" />
                 <Border x:Name="CommentBorder" BackgroundColor="{DynamicResource Surface2}" StrokeThickness="2"
                         Stroke="Transparent" StrokeShape="RoundRectangle 16" Padding="16,6">
-                    <Editor x:Name="CommentEditor" Keyboard="Text" Placeholder="Tasting notes…" MaxLength="1000"
+                    <Editor x:Name="CommentEditor" Keyboard="Text" Placeholder="Notes…" MaxLength="1000"
                             AutoSize="TextChanges" MinimumHeightRequest="110" FontSize="16"
                             BackgroundColor="Transparent"
                             TextColor="{DynamicResource TextMain}" PlaceholderColor="{DynamicResource TextMuted}"
                             Focused="OnFieldFocused" Unfocused="OnFieldUnfocused" />
                 </Border>
 
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
-                    <VerticalStackLayout Grid.Column="0">
-                        <Label Text="Māris’ rating" Style="{StaticResource FieldLabel}" />
-                        <Border x:Name="MarisBorder" BackgroundColor="{DynamicResource Surface2}" StrokeThickness="2"
-                                Stroke="Transparent" StrokeShape="RoundRectangle 16" Padding="16,0">
-                            <Entry x:Name="MarisEntry" Placeholder="0 – 10" Keyboard="Numeric" MaxLength="5"
-                                   HeightRequest="52" FontSize="16" BackgroundColor="Transparent"
-                                   TextColor="{DynamicResource TextMain}" PlaceholderColor="{DynamicResource TextMuted}"
-                                   Focused="OnFieldFocused" Unfocused="OnFieldUnfocused" />
-                        </Border>
-                    </VerticalStackLayout>
+                <Label Text="Māris’ rating" Style="{StaticResource FieldLabel}" />
+                <Border BackgroundColor="{DynamicResource Surface2}" StrokeThickness="0"
+                        StrokeShape="RoundRectangle 16" Padding="12,4">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <c:StarRating x:Name="MarisStars" ValueChanged="OnStarsChanged" />
+                        <Label x:Name="MarisValue" Grid.Column="1" FontSize="15" FontAttributes="Bold" VerticalOptions="Center"
+                               Margin="8,0,4,0" TextColor="{DynamicResource TextMuted}" />
+                    </Grid>
+                </Border>
 
-                    <VerticalStackLayout Grid.Column="1">
-                        <Label Text="Inese’s rating" Style="{StaticResource FieldLabel}" />
-                        <Border x:Name="IneseBorder" BackgroundColor="{DynamicResource Surface2}" StrokeThickness="2"
-                                Stroke="Transparent" StrokeShape="RoundRectangle 16" Padding="16,0">
-                            <Entry x:Name="IneseEntry" Placeholder="0 – 10" Keyboard="Numeric" MaxLength="5"
-                                   HeightRequest="52" FontSize="16" BackgroundColor="Transparent"
-                                   TextColor="{DynamicResource TextMain}" PlaceholderColor="{DynamicResource TextMuted}"
-                                   Focused="OnFieldFocused" Unfocused="OnFieldUnfocused" />
-                        </Border>
-                    </VerticalStackLayout>
-                </Grid>
+                <Label Text="Inese’s rating" Style="{StaticResource FieldLabel}" />
+                <Border BackgroundColor="{DynamicResource Surface2}" StrokeThickness="0"
+                        StrokeShape="RoundRectangle 16" Padding="12,4">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <c:StarRating x:Name="IneseStars" ValueChanged="OnStarsChanged" />
+                        <Label x:Name="IneseValue" Grid.Column="1" FontSize="15" FontAttributes="Bold" VerticalOptions="Center"
+                               Margin="8,0,4,0" TextColor="{DynamicResource TextMuted}" />
+                    </Grid>
+                </Border>
 
                 <Label x:Name="ErrorLabel" IsVisible="False" FontSize="13" Margin="4,12,0,0"
                        TextColor="{DynamicResource Danger}" />

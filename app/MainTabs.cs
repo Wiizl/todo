@@ -11,7 +11,7 @@ public class MainTabs : Microsoft.Maui.Controls.TabbedPage
     public MainTabs()
     {
         Children.Add(Wrap(new CategoriesPage(), "My Lists", "📝"));
-        Children.Add(Wrap(new BeerPage(), "Beer", "🍺"));
+        Children.Add(Wrap(new BeerPage(), "Reviews", "⭐"));
         Children.Add(Wrap(new KaraokePage(), "Karaoke", "🎤"));
         Children.Add(Wrap(new EventsPage(), "Events", "🎉"));
         Children.Add(Wrap(new AccountPage(), "Backup", "☁️"));

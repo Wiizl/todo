@@ -25,9 +25,18 @@ public partial class BeerPage : ContentPage
     void Refresh()
     {
         BeerList.ItemsSource = null;
-        BeerList.ItemsSource = Store.Beers;
+        // grouped by type: beer, then shots, then places; empty groups are left out
+        BeerList.ItemsSource = new[]
+            {
+                (Beer.TypeBeer, "Beer"),
+                (Beer.TypeShots, "Shots"),
+                (Beer.TypePlace, "Places"),
+            }
+            .Select(g => new ReviewGroup(g.Item1, g.Item2, Store.Beers.Where(b => b.EffectiveType == g.Item1)))
+            .Where(g => g.Count > 0)
+            .ToList();
         int n = Store.Beers.Count;
-        SubtitleLabel.Text = n == 0 ? "Nothing rated yet" : n == 1 ? "1 beer" : $"{n} beers";
+        SubtitleLabel.Text = n == 0 ? "Nothing rated yet" : n == 1 ? "1 review" : $"{n} reviews";
     }
 
     async void OnAddBeer(object? sender, EventArgs e)
@@ -43,7 +52,7 @@ public partial class BeerPage : ContentPage
     {
         if ((sender as BindableObject)?.BindingContext is not Beer b) return;
 
-        bool ok = await Dialog.ConfirmAsync("Delete beer?",
+        bool ok = await Dialog.ConfirmAsync("Delete review?",
             $"“{b.Title}” and its ratings will be permanently removed.");
         if (!ok) return;
 

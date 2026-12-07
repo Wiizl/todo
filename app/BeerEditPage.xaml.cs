@@ -1,4 +1,5 @@
 using System.Globalization;
+using TodoLists.Controls;
 using TodoLists.Models;
 using TodoLists.Services;
 
@@ -8,20 +9,24 @@ public partial class BeerEditPage : ContentPage
 {
     readonly Beer _beer;
     readonly bool _isNew;
+    string _type;
 
     public BeerEditPage(Beer beer, bool isNew)
     {
         InitializeComponent();
-        MarisEntry.HandlerChanged += (_, _) => AllowCommaAndDot(MarisEntry);
-        IneseEntry.HandlerChanged += (_, _) => AllowCommaAndDot(IneseEntry);
         _beer = beer;
         _isNew = isNew;
+        _type = beer.EffectiveType;
 
-        HeaderLabel.Text = isNew ? "New beer" : "Edit beer";
+        HeaderLabel.Text = isNew ? "New review" : "Edit review";
         TitleEntry.Text = beer.Title;
         CommentEditor.Text = beer.Comment;
-        MarisEntry.Text = beer.MarisRating.HasValue ? Beer.Fmt(beer.MarisRating) : "";
-        IneseEntry.Text = beer.IneseRating.HasValue ? Beer.Fmt(beer.IneseRating) : "";
+
+        // ratings are stored as 0–10; each star is 2 points, so half a star is 1 point
+        MarisStars.Value = ToStars(beer.MarisRating);
+        IneseStars.Value = ToStars(beer.IneseRating);
+        UpdateRatingLabels();
+        UpdateTypeTiles();
     }
 
     protected override void OnDisappearing()
@@ -30,30 +35,54 @@ public partial class BeerEditPage : ContentPage
         KeyboardHelper.Hide();
     }
 
-    static void AllowCommaAndDot(Microsoft.Maui.Controls.Entry entry)
-    {
-#if ANDROID
-        if (entry.Handler?.PlatformView is Android.Widget.EditText et)
-        {
-            et.KeyListener = Android.Text.Method.DigitsKeyListener.GetInstance("0123456789.,");
-            // restore the numeric keypad with decimal key (setting a key listener resets the input type)
-            et.SetRawInputType(Android.Text.InputTypes.ClassNumber | Android.Text.InputTypes.NumberFlagDecimal);
-        }
-#endif
-    }
-
     static object Res(string key) => Application.Current!.Resources[key];
 
-    /// <summary>Empty = valid (not rated). Otherwise 0..10, comma or dot, rounded to 2 decimals.</summary>
-    static (bool ok, double? value) ParseRating(string? text)
-    {
-        text = text?.Trim();
-        if (string.IsNullOrEmpty(text)) return (true, null);
+    static double? ToStars(double? rating) => rating.HasValue ? Math.Clamp(rating.Value, 0, 10) / 2 : null;
 
-        text = text.Replace(',', '.');
-        if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var d)) return (false, null);
-        if (d < 0 || d > 10) return (false, null);
-        return (true, Math.Round(d, 2, MidpointRounding.AwayFromZero));
+    static double? FromStars(double? stars) => stars.HasValue ? Math.Round(stars.Value * 2, 2) : null;
+
+    /// <summary>The stored rating, kept as it was (e.g. 7.35) unless the stars were changed.</summary>
+    static double? RatingFor(StarRating stars, double? original)
+        => original.HasValue && stars.Value.HasValue && Math.Abs(ToStars(original)!.Value - stars.Value.Value) < 0.001
+            ? original
+            : FromStars(stars.Value);
+
+    void UpdateRatingLabels()
+    {
+        MarisValue.Text = Beer.Fmt(RatingFor(MarisStars, _beer.MarisRating));
+        IneseValue.Text = Beer.Fmt(RatingFor(IneseStars, _beer.IneseRating));
+    }
+
+    void OnStarsChanged(object? sender, EventArgs e)
+    {
+        UpdateRatingLabels();
+        ErrorLabel.IsVisible = false;
+        TitleEntry.Unfocus();
+        CommentEditor.Unfocus();
+        KeyboardHelper.Hide();
+    }
+
+    void OnTypeTapped(object? sender, TappedEventArgs e)
+    {
+        if (e.Parameter is string type)
+        {
+            _type = type;
+            UpdateTypeTiles();
+        }
+    }
+
+    void UpdateTypeTiles()
+    {
+        var primary = new SolidColorBrush((Color)Res("Primary"));
+        TypeBeer.Stroke = _type == Beer.TypeBeer ? primary : Colors.Transparent;
+        TypeShots.Stroke = _type == Beer.TypeShots ? primary : Colors.Transparent;
+        TypePlace.Stroke = _type == Beer.TypePlace ? primary : Colors.Transparent;
+        TitleEntry.Placeholder = _type switch
+        {
+            Beer.TypeShots => "Drink name",
+            Beer.TypePlace => "Place name",
+            _ => "Beer name",
+        };
     }
 
     void Mark(Border border, bool error)
@@ -62,28 +91,19 @@ public partial class BeerEditPage : ContentPage
     async void OnSave(object? sender, EventArgs e)
     {
         var title = TitleEntry.Text?.Trim();
-        var (mOk, maris) = ParseRating(MarisEntry.Text);
-        var (iOk, inese) = ParseRating(IneseEntry.Text);
-
         Mark(TitleBorder, string.IsNullOrEmpty(title));
-        Mark(MarisBorder, !mOk);
-        Mark(IneseBorder, !iOk);
 
         if (string.IsNullOrEmpty(title))
         {
             ShowError("Please enter a title.");
             return;
         }
-        if (!mOk || !iOk)
-        {
-            ShowError("Ratings must be numbers between 0 and 10 (up to 2 decimals).");
-            return;
-        }
 
+        _beer.Type = _type;
         _beer.Title = title;
         _beer.Comment = CommentEditor.Text?.Trim() ?? "";
-        _beer.MarisRating = maris;
-        _beer.IneseRating = inese;
+        _beer.MarisRating = RatingFor(MarisStars, _beer.MarisRating);
+        _beer.IneseRating = RatingFor(IneseStars, _beer.IneseRating);
 
         if (_isNew) Store.Beers.Add(_beer);
         Store.Save();
@@ -108,8 +128,6 @@ public partial class BeerEditPage : ContentPage
     {
         TitleEntry.Unfocus();
         CommentEditor.Unfocus();
-        MarisEntry.Unfocus();
-        IneseEntry.Unfocus();
         KeyboardHelper.Hide();
     }
 

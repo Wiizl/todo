@@ -23,8 +23,18 @@ public static class Store
     public static ObservableCollection<EventItem> Events { get; private set; } = new();
     public static ObservableCollection<KaraokeItem> Karaoke { get; private set; } = new();
 
+    static bool _loaded;
+
+    /// <summary>Loads data.json unless that has happened already. The home screen widget can start the app's
+    /// process without its UI, so it calls this before touching the data.</summary>
+    public static void EnsureLoaded()
+    {
+        if (!_loaded) Load();
+    }
+
     public static void Load()
     {
+        _loaded = true;
         try
         {
             if (!File.Exists(FilePath)) return;
@@ -60,6 +70,15 @@ public static class Store
         }
         catch { }
         CloudSync.ScheduleUpload();
+        RefreshWidgets();
+    }
+
+    /// <summary>Redraws the "My lists" home screen widgets after the data changed.</summary>
+    static void RefreshWidgets()
+    {
+#if ANDROID
+        TodoLists.Widget.ListsWidget.RefreshAll();
+#endif
     }
 
     /// <summary>Current data in the data.json format.</summary>
@@ -88,5 +107,6 @@ public static class Store
         File.WriteAllText(FilePath, json);
         Categories = new(); Beers = new(); Events = new(); Karaoke = new();
         Load();
+        RefreshWidgets();
     }
 }

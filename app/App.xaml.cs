@@ -25,7 +25,7 @@ public partial class App : Application
         InitializeComponent();
         ApplyTheme();
         RequestedThemeChanged += (_, _) => ApplyTheme();
-        Store.Load();
+        Store.EnsureLoaded();
         _ = CloudSync.InitAsync();
     }
 
@@ -38,5 +38,5 @@ public partial class App : Application
 
     protected override Window CreateWindow(IActivationState? activationState)
       //  => new Window(new MainTabs());
-         => new Window(new SplashPage());
+         => new Window(WidgetLaunch.HasPending ? new MainTabs() : new SplashPage());   // a widget tap skips the splash
 }

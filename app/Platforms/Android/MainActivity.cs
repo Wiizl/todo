@@ -10,9 +10,15 @@ namespace TodoLists;
 public class MainActivity : MauiAppCompatActivity {
     protected override void OnCreate(Bundle? savedInstanceState)
     {
+        // before base.OnCreate, which creates the window: a tap on a widget entry opens the app on its category
+        if (savedInstanceState == null) TodoLists.Widget.WidgetTapActivity.HandleOpenRequest(Intent);
         base.OnCreate(savedInstanceState);
         TodoLists.Services.GalleryPicker.Register(this);
     }
+
+    protected override void OnNewIntent(Android.Content.Intent? intent)
+    {
+        base.OnNewIntent(intent);
+        TodoLists.Widget.WidgetTapActivity.HandleOpenRequest(intent);
+    }
 }
-
-

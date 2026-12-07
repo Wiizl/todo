@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Colours of the "My lists" home screen widget (light). values-night holds the dark ones. -->
+<resources>
+    <color name="widget_bg">#FFFFFF</color>
+    <color name="widget_text">#1B1C2E</color>
+    <color name="widget_text_muted">#8B8FA8</color>
+    <color name="widget_add_bg">#E4E0FF</color>
+    <color name="widget_add_icon">#4B3DC4</color>
+    <color name="widget_check">#6C5CE7</color>
+</resources>

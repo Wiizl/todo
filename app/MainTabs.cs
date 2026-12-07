@@ -27,6 +27,19 @@ public class MainTabs : Microsoft.Maui.Controls.TabbedPage
         _previous = CurrentPage as NavigationPage;
         CurrentPageChanged += OnTabChanged;
         Loaded += (_, _) => Dispatcher.Dispatch(ShrinkTabLabels);
+        Loaded += (_, _) => Dispatcher.Dispatch(TodoLists.Services.WidgetLaunch.TryOpen);
+    }
+
+    /// <summary>Switches to My Lists and shows one category, as asked by a tap in the home screen widget.</summary>
+    public async void OpenCategory(string categoryId)
+    {
+        var category = TodoLists.Services.Store.Categories.FirstOrDefault(c => c.Id == categoryId);
+        if (category == null || Children.FirstOrDefault() is not NavigationPage lists) return;
+
+        CurrentPage = lists;
+        if (lists.CurrentPage is CategoryPage open && open.BindingContext == category) return;
+        await lists.PopToRootAsync(false);
+        await lists.PushAsync(new CategoryPage(category), false);
     }
 
     /// <summary>The tab titles are a little smaller than Android's default (14sp), so all five fit across the screen.</summary>

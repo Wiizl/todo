@@ -11,3 +11,4 @@ app/obj/
 server/**/bin/
 server/**/obj/
 server/**/App_Data/
+/app/TodoLists.csproj.user

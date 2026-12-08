@@ -7,7 +7,18 @@ public class ListEntry : INotifyPropertyChanged
 {
     bool _done;
     public string Id { get; set; } = Guid.NewGuid().ToString();
-    public string Text { get; set; } = "";
+    string _text = "";
+    public string Text
+    {
+        get => _text;
+        set
+        {
+            if (_text == value) return;
+            _text = value ?? "";
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Text)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(PreviewText)));
+        }
+    }
 
     public const int PreviewMaxChars = 100;
     public const int PreviewMaxLines = 3;

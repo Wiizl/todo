@@ -21,6 +21,26 @@ public static class DragReorder
 #endif
     }
 
+    /// <summary>Moves one item in the shown plain list and tells the view, so the row animates (floats)
+    /// to its new place, like an ObservableCollection.Move does.</summary>
+    public static void MoveItem<T>(CollectionView view, List<T> list, int from, int to)
+    {
+        if (from == to || from < 0 || to < 0 || from >= list.Count || to >= list.Count) return;
+        var item = list[from];
+        list.RemoveAt(from);
+        list.Insert(to, item);
+#if ANDROID
+        if (view.Handler?.PlatformView is RecyclerView rv && rv.GetAdapter() is { } adapter)
+        {
+            adapter.NotifyItemMoved(from, to);
+            return;
+        }
+#endif
+        var source = view.ItemsSource;       // fallback: no animation, just show the new order
+        view.ItemsSource = null;
+        view.ItemsSource = source;
+    }
+
 #if ANDROID
     static readonly System.Runtime.CompilerServices.ConditionalWeakTable<RecyclerView, object> Attached = new();
 

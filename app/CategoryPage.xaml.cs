@@ -10,15 +10,63 @@ namespace TodoLists;
 public partial class CategoryPage : ContentPage
 {
     readonly Category _category;
+    // the CollectionView shows this plain copy: dragging moves rows here only,
+    // and the category's real order is updated and saved once, when the finger is lifted
+    List<TodoItem> _view = new();
+    // entries known to be done: tells a real tap apart from a recycled row re-binding its CheckBox
+    readonly HashSet<TodoItem> _knownDone = new();
 
     public CategoryPage(Category category)
     {
         InitializeComponent();
         _category = category;
         BindingContext = category;
-        List.ItemsSource = category.Entries;
+        NormalizeDone();
+        Refresh();
+        List.HandlerChanged += (_, _) => DragReorder.Attach(List,
+            (from, to) =>
+            {
+                var item = _view[from];
+                _view.RemoveAt(from);
+                _view.Insert(to, item);
+            },
+            CommitOrder,
+            index => index < _view.Count && _view[index].Done);   // done items can't be dragged or dragged over
         UpdateCount();
         UpdateIcon();
+    }
+
+    void Refresh()
+    {
+        _view = _category.Entries.ToList();
+        _knownDone.Clear();
+        foreach (var x in _view.Where(x => x.Done)) _knownDone.Add(x);
+        List.ItemsSource = null;
+        List.ItemsSource = _view;
+    }
+
+    /// <summary>Puts all done entries after the open ones, keeping each group's order (like favourites in the categories list).</summary>
+    void NormalizeDone()
+    {
+        var ordered = _category.Entries.Where(x => !x.Done).Concat(_category.Entries.Where(x => x.Done)).ToList();
+        bool changed = false;
+        for (int i = 0; i < ordered.Count; i++)
+        {
+            int cur = _category.Entries.IndexOf(ordered[i]);
+            if (cur != i) { _category.Entries.Move(cur, i); changed = true; }
+        }
+        if (changed) Store.Save();
+    }
+
+    /// <summary>Drop: apply the dragged order to the category and save it.</summary>
+    void CommitOrder()
+    {
+        for (int i = 0; i < _view.Count; i++)
+        {
+            int old = _category.Entries.IndexOf(_view[i]);
+            if (old >= 0 && old != i) _category.Entries.Move(old, i);
+        }
+        Store.Save();
     }
 
     void UpdateCount() => CountLabel.Text = _category.Summary;
@@ -36,15 +84,38 @@ public partial class CategoryPage : ContentPage
         var text = await Dialog.PromptAsync("New entry", "What needs to be done?", "Type here…", "Add", multiline: true);
         if (string.IsNullOrWhiteSpace(text)) return;
 
-        _category.Entries.Add(new TodoItem { Text = text });
+        // new entries go to the end of the open ones, above the done ones
+        _category.Entries.Insert(_category.Entries.Count(x => !x.Done), new TodoItem { Text = text });
         Store.Save();
+        Refresh();
         UpdateCount();
     }
 
     void OnToggled(object? sender, CheckedChangedEventArgs e)
     {
-        Store.Save();
-        UpdateCount();
+        if ((sender as BindableObject)?.BindingContext is not TodoItem entry) return;
+        // CheckedChanged also fires when a recycled row gets its binding, so act on the data after the
+        // binding has settled, and only move the entry when it sits in the wrong group.
+        Dispatcher.Dispatch(() =>
+        {
+            int from = _category.Entries.IndexOf(entry);
+            if (from < 0 || entry.Done == _knownDone.Contains(entry)) return;   // nothing really changed
+            if (entry.Done) _knownDone.Add(entry); else _knownDone.Remove(entry);
+            int open = _category.Entries.Count(x => !x.Done);
+            // checked: first of the done ones; unchecked: last of the open ones (just above the done ones)
+            bool misplaced = entry.Done ? from < open : from >= open;
+            if (misplaced)
+            {
+                int to = entry.Done ? open : open - 1;
+                if (to != from)
+                {
+                    _category.Entries.Move(from, to);
+                    DragReorder.MoveItem(List, _view, _view.IndexOf(entry), to);   // float the row to its new place
+                }
+            }
+            Store.Save();
+            UpdateCount();
+        });
     }
 
     async void OnDeleteEntry(object? sender, EventArgs e)
@@ -56,10 +127,13 @@ public partial class CategoryPage : ContentPage
 
         _category.Entries.Remove(entry);
         Store.Save();
+        Refresh();
         UpdateCount();
     }
 
-    // ---- long-press an entry: copy its text ----
+    // ---- tap an entry: open its details (long-press starts drag-to-reorder, see DragReorder) ----
+    // A native click listener on the card, so it doesn't fight with the drag helper.
+    // The CheckBox and the delete button still handle their own taps.
 
     void OnEntryHandlerChanged(object? sender, EventArgs e)
     {
@@ -67,28 +141,31 @@ public partial class CategoryPage : ContentPage
         if (sender is not VisualElement card || card.Handler?.PlatformView is not Android.Views.View view) return;
         if (Cards.TryGetValue(view, out _)) return;     // attach only once per native view
         Cards.Add(view, card);
-        view.LongClickable = true;
-        view.LongClick += OnEntryLongClick;
+        view.Clickable = true;
+        view.Click += OnEntryClick;
 #endif
+    }
+
+    async Task OpenEntryAsync(TodoItem entry)
+    {
+        if (Dialog.IsOpen || Navigation.NavigationStack.LastOrDefault() != this) return;   // ignore double taps
+        await Navigation.PushAsync(new EntryEditPage(entry, _category.Name));
     }
 
 #if ANDROID
     // native card view -> its MAUI card; the card's BindingContext is the entry it shows right now (views are recycled)
     static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Android.Views.View, VisualElement> Cards = new();
 
-    static void OnEntryLongClick(object? sender, Android.Views.View.LongClickEventArgs e)
-    {
-        e.Handled = true;
-        if (sender is Android.Views.View view && Cards.TryGetValue(view, out var card) && card.BindingContext is TodoItem entry)
-            _ = CopyEntryAsync(entry, view);
-    }
+    static VisualElement? CardFor(object? sender)
+        => sender is Android.Views.View view && Cards.TryGetValue(view, out var card) ? card : null;
 
-    static async Task CopyEntryAsync(TodoItem entry, Android.Views.View view)
+    static void OnEntryClick(object? sender, EventArgs e)
     {
-        if (string.IsNullOrEmpty(entry.Text)) return;
-        try { view.PerformHapticFeedback(Android.Views.FeedbackConstants.LongPress); } catch { }
-        await Clipboard.Default.SetTextAsync(entry.Text);
-        Android.Widget.Toast.MakeText(view.Context, "Copied to clipboard", Android.Widget.ToastLength.Short)?.Show();
+        var card = CardFor(sender);
+        if (card?.BindingContext is not TodoItem entry) return;
+        Element? el = card;
+        while (el != null && el is not CategoryPage) el = el.Parent;
+        if (el is CategoryPage page) _ = page.OpenEntryAsync(entry);
     }
 #endif
 

@@ -7,6 +7,7 @@ public partial class DialogOverlay : ContentView
 {
     TaskCompletionSource<object?>? _tcs;
     bool _isPrompt;
+    bool _multiline;
     bool _closing;
 
     public DialogOverlay() => InitializeComponent();
@@ -34,17 +35,24 @@ public partial class DialogOverlay : ContentView
         return await ShowAsync() is true;
     }
 
-    /// <summary>Text prompt. Returns the trimmed text, or null when cancelled.</summary>
-    public async Task<string?> PromptAsync(string title, string message, string placeholder, string confirmText = "Add")
+    /// <summary>Text prompt. Returns the trimmed text, or null when cancelled.
+    /// With <paramref name="multiline"/> the input is an Editor: Enter adds a new line and the text may span several lines.</summary>
+    public async Task<string?> PromptAsync(string title, string message, string placeholder, string confirmText = "Add",
+                                           bool multiline = false)
     {
         _isPrompt = true;
+        _multiline = multiline;
         TitleLabel.Text = title;
         MessageLabel.Text = message;
         MessageLabel.IsVisible = !string.IsNullOrEmpty(message);
         InputFrame.IsVisible = true;
         InputFrame.Stroke = Colors.Transparent;
+        Input.IsVisible = !multiline;
+        MultiInput.IsVisible = multiline;
         Input.Text = "";
+        MultiInput.Text = "";
         Input.Placeholder = placeholder;
+        MultiInput.Placeholder = placeholder;
         BadgeLabel.Text = "✨";
         Badge.BackgroundColor = ((Color)Res("Primary")).WithAlpha(0.16f);
         ConfirmButton.Text = confirmText;
@@ -77,7 +85,7 @@ public partial class DialogOverlay : ContentView
             Card.ScaleToAsync(1, 260, Easing.CubicOut),
             Card.TranslateToAsync(0, 0, 260, Easing.CubicOut));
 
-        if (_isPrompt) Input.Focus();
+        if (_isPrompt) { if (_multiline) MultiInput.Focus(); else Input.Focus(); }
         return await task;
     }
 
@@ -103,7 +111,7 @@ public partial class DialogOverlay : ContentView
     {
         if (!_isPrompt) { Close(true); return; }
 
-        var text = Input.Text?.Trim();
+        var text = (_multiline ? NormalizeLines(MultiInput.Text) : Input.Text)?.Trim();
         if (string.IsNullOrEmpty(text))
         {
             InputFrame.Stroke = new SolidColorBrush((Color)Res("Danger"));
@@ -166,7 +174,13 @@ public partial class DialogOverlay : ContentView
         }
 #endif
         Input.Unfocus();
+        MultiInput.Unfocus();
     }
+
+    /// <summary>Unifies line endings and drops trailing spaces on each line.</summary>
+    static string? NormalizeLines(string? text)
+        => text == null ? null
+           : string.Join("\n", text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n').Select(l => l.TrimEnd()));
 
     public async Task AlertAsync(string title, string message)
         => await ActionsAsync(title, message, "⚠️", new List<DialogAction>(), "OK");

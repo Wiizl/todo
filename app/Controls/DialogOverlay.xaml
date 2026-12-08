@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8" ?>
+﻿<?xml version="1.0" encoding="utf-8" ?>
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="TodoLists.Controls.DialogOverlay"
@@ -31,10 +31,18 @@
 
                 <Border x:Name="InputFrame" IsVisible="False" BackgroundColor="{DynamicResource Surface2}"
                         StrokeThickness="2" Stroke="Transparent" StrokeShape="RoundRectangle 16" Padding="16,0">
+                  <Grid>
                     <Entry x:Name="Input" HeightRequest="52" Keyboard="Text" BackgroundColor="Transparent" FontSize="16"
                            TextColor="{DynamicResource TextMain}" PlaceholderColor="{DynamicResource TextMuted}"
                            MaxLength="200" ReturnType="Done"
                            Completed="OnConfirm" Focused="OnInputFocused" Unfocused="OnInputUnfocused" />
+                    <!-- multiline variant: the soft keyboard shows Enter (new line) instead of Done -->
+                    <Editor x:Name="MultiInput" IsVisible="False" AutoSize="TextChanges" Keyboard="Text"
+                            MinimumHeightRequest="52" MaximumHeightRequest="180" Margin="0,6"
+                            BackgroundColor="Transparent" FontSize="16" MaxLength="2000"
+                            TextColor="{DynamicResource TextMain}" PlaceholderColor="{DynamicResource TextMuted}"
+                            Focused="OnInputFocused" Unfocused="OnInputUnfocused" />
+                  </Grid>
                 </Border>
 
                 <Grid ColumnDefinitions="*,*" x:Name="ButtonsGrid" ColumnSpacing="12" Margin="0,8,0,0">

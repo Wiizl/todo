@@ -285,5 +285,5 @@ public static partial class CloudSync
     }
 
     static string NetworkText(Exception e)
-        => e is HttpRequestException or TaskCanceledException ? "Can't reach the server. Check your internet connection." : e.Message;
+        => e is HttpRequestException or TaskCanceledException ? $"Can't reach the server {ApiUrl}. Check your internet connection." : e.Message;
 }

@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Text.Json.Serialization;
 
 namespace TodoLists.Models;
 
@@ -7,6 +8,25 @@ public class ListEntry : INotifyPropertyChanged
     bool _done;
     public string Id { get; set; } = Guid.NewGuid().ToString();
     public string Text { get; set; } = "";
+
+    public const int PreviewMaxChars = 100;
+    public const int PreviewMaxLines = 3;
+
+    /// <summary>Shortened text for the list: at most 3 lines and 150 characters, with "..." when cut.
+    /// Not saved; the full text stays in <see cref="Text"/> (long-press copies that).</summary>
+    [JsonIgnore]
+    public string PreviewText
+    {
+        get
+        {
+            var text = (Text ?? "").Replace("\r\n", "\n");
+            var preview = text;
+            var lines = preview.Split('\n');
+            if (lines.Length > PreviewMaxLines) preview = string.Join("\n", lines.Take(PreviewMaxLines));
+            if (preview.Length > PreviewMaxChars) preview = preview[..PreviewMaxChars];
+            return preview.Length < text.Length ? preview.TrimEnd() + "..." : text;
+        }
+    }
 
     public bool Done
     {

@@ -1,4 +1,4 @@
-using TodoLists.Models;
+﻿using TodoLists.Models;
 using TodoLists.Services;
 using TodoLists.Controls;
 
@@ -33,7 +33,7 @@ public partial class CategoryPage : ContentPage
 
     async void OnAddEntry(object? sender, EventArgs e)
     {
-        var text = await Dialog.PromptAsync("New entry", "What needs to be done?", "Type here…", "Add");
+        var text = await Dialog.PromptAsync("New entry", "What needs to be done?", "Type here…", "Add", multiline: true);
         if (string.IsNullOrWhiteSpace(text)) return;
 
         _category.Entries.Add(new TodoItem { Text = text });
@@ -58,6 +58,39 @@ public partial class CategoryPage : ContentPage
         Store.Save();
         UpdateCount();
     }
+
+    // ---- long-press an entry: copy its text ----
+
+    void OnEntryHandlerChanged(object? sender, EventArgs e)
+    {
+#if ANDROID
+        if (sender is not VisualElement card || card.Handler?.PlatformView is not Android.Views.View view) return;
+        if (Cards.TryGetValue(view, out _)) return;     // attach only once per native view
+        Cards.Add(view, card);
+        view.LongClickable = true;
+        view.LongClick += OnEntryLongClick;
+#endif
+    }
+
+#if ANDROID
+    // native card view -> its MAUI card; the card's BindingContext is the entry it shows right now (views are recycled)
+    static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Android.Views.View, VisualElement> Cards = new();
+
+    static void OnEntryLongClick(object? sender, Android.Views.View.LongClickEventArgs e)
+    {
+        e.Handled = true;
+        if (sender is Android.Views.View view && Cards.TryGetValue(view, out var card) && card.BindingContext is TodoItem entry)
+            _ = CopyEntryAsync(entry, view);
+    }
+
+    static async Task CopyEntryAsync(TodoItem entry, Android.Views.View view)
+    {
+        if (string.IsNullOrEmpty(entry.Text)) return;
+        try { view.PerformHapticFeedback(Android.Views.FeedbackConstants.LongPress); } catch { }
+        await Clipboard.Default.SetTextAsync(entry.Text);
+        Android.Widget.Toast.MakeText(view.Context, "Copied to clipboard", Android.Widget.ToastLength.Short)?.Show();
+    }
+#endif
 
     void UpdateIcon()
     {

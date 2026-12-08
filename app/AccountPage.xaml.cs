@@ -65,6 +65,8 @@ public partial class AccountPage : ContentPage
     {
         _registerMode = !_registerMode;
         InvitePanel.IsVisible = _registerMode;
+        ConfirmPanel.IsVisible = _registerMode;
+        ConfirmPasswordEntry.Text = "";
         LoginButton.Text = _registerMode ? "Create account" : "Log in";
         ModeButton.Text = _registerMode ? "I already have an account" : "Create a new account";
         ErrorLabel.IsVisible = false;
@@ -76,6 +78,8 @@ public partial class AccountPage : ContentPage
         var pass = PasswordEntry.Text ?? "";
         if (user.Length < 3) { ShowError(ErrorLabel, "Enter your username."); return; }
         if (pass.Length < 8) { ShowError(ErrorLabel, "The password has at least 8 characters."); return; }
+        if (_registerMode && pass != (ConfirmPasswordEntry.Text ?? ""))
+        { ShowError(ErrorLabel, "The passwords don't match. Type the same password in both fields."); return; }
 
         KeyboardHelper.Hide();
         string? error;
@@ -85,7 +89,7 @@ public partial class AccountPage : ContentPage
                 : await CloudSync.LoginAsync(user, pass);
         if (error != null) { ShowError(ErrorLabel, error); return; }
 
-        PasswordEntry.Text = InviteEntry.Text = "";
+        PasswordEntry.Text = ConfirmPasswordEntry.Text = InviteEntry.Text = "";
         ErrorLabel.IsVisible = false;
         Refresh();
         await AfterLoginAsync();
@@ -162,13 +166,15 @@ public partial class AccountPage : ContentPage
         var current = CurrentPasswordEntry.Text ?? "";
         var next = NewPasswordEntry.Text ?? "";
         if (next.Length < 8) { ShowError(PasswordErrorLabel, "The new password needs at least 8 characters."); return; }
+        if (next != (ConfirmNewPasswordEntry.Text ?? ""))
+        { ShowError(PasswordErrorLabel, "The new passwords don't match. Type the same password in both fields."); return; }
 
         KeyboardHelper.Hide();
         string? error;
         using (BusyScope()) error = await CloudSync.ChangePasswordAsync(current, next);
         if (error != null) { ShowError(PasswordErrorLabel, error); return; }
 
-        CurrentPasswordEntry.Text = NewPasswordEntry.Text = "";
+        CurrentPasswordEntry.Text = NewPasswordEntry.Text = ConfirmNewPasswordEntry.Text = "";
         PasswordPanel.IsVisible = false;
         await Dialog.AlertAsync("Password changed", "Other phones using this account will need to log in again.");
     }
@@ -210,7 +216,7 @@ public partial class AccountPage : ContentPage
 
     void OnBackgroundTapped(object? sender, TappedEventArgs e)
     {
-        foreach (var entry in new[] { UsernameEntry, PasswordEntry, InviteEntry, CurrentPasswordEntry, NewPasswordEntry })
+        foreach (var entry in new[] { UsernameEntry, PasswordEntry, ConfirmPasswordEntry, InviteEntry, CurrentPasswordEntry, NewPasswordEntry, ConfirmNewPasswordEntry })
             entry.Unfocus();
         KeyboardHelper.Hide();
     }

@@ -51,7 +51,7 @@
 
                         <Label Text="Username" Style="{StaticResource FieldLabel}" />
                         <Border Style="{StaticResource FieldBorder}">
-                            <Entry x:Name="UsernameEntry" Style="{StaticResource FieldEntry}" Placeholder="e.g. maris"
+                            <Entry x:Name="UsernameEntry" Style="{StaticResource FieldEntry}" Placeholder="Your username"
                                    Keyboard="Plain" MaxLength="32" Focused="OnFieldFocused" Unfocused="OnFieldUnfocused" />
                         </Border>
 
@@ -61,6 +61,15 @@
                                    Placeholder="At least 8 characters" MaxLength="128"
                                    Focused="OnFieldFocused" Unfocused="OnFieldUnfocused" />
                         </Border>
+
+                        <VerticalStackLayout x:Name="ConfirmPanel" IsVisible="False">
+                            <Label Text="Repeat password" Style="{StaticResource FieldLabel}" />
+                            <Border Style="{StaticResource FieldBorder}">
+                                <Entry x:Name="ConfirmPasswordEntry" Style="{StaticResource FieldEntry}" IsPassword="True"
+                                       Placeholder="Type the same password again" MaxLength="128"
+                                       Focused="OnFieldFocused" Unfocused="OnFieldUnfocused" />
+                            </Border>
+                        </VerticalStackLayout>
 
                         <VerticalStackLayout x:Name="InvitePanel" IsVisible="False">
                             <Label Text="Invite code" Style="{StaticResource FieldLabel}" />
@@ -105,6 +114,12 @@
                             <Border Style="{StaticResource FieldBorder}">
                                 <Entry x:Name="NewPasswordEntry" Style="{StaticResource FieldEntry}" IsPassword="True"
                                        Placeholder="At least 8 characters" MaxLength="128"
+                                       Focused="OnFieldFocused" Unfocused="OnFieldUnfocused" />
+                            </Border>
+                            <Label Text="Repeat new password" Style="{StaticResource FieldLabel}" />
+                            <Border Style="{StaticResource FieldBorder}">
+                                <Entry x:Name="ConfirmNewPasswordEntry" Style="{StaticResource FieldEntry}" IsPassword="True"
+                                       Placeholder="Type the same password again" MaxLength="128"
                                        Focused="OnFieldFocused" Unfocused="OnFieldUnfocused" />
                             </Border>
                             <Label x:Name="PasswordErrorLabel" IsVisible="False" FontSize="13" Margin="4,12,0,0"

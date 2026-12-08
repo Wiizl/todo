@@ -14,6 +14,13 @@ public class MainActivity : MauiAppCompatActivity {
         if (savedInstanceState == null) TodoLists.Widget.WidgetTapActivity.HandleOpenRequest(Intent);
         base.OnCreate(savedInstanceState);
         TodoLists.Services.GalleryPicker.Register(this);
+        TodoLists.Updates.UpdateCheck.RequestNotificationPermission(this);
+    }
+
+    protected override void OnResume()
+    {
+        base.OnResume();
+        TodoLists.Updates.UpdateCheck.CheckOnResume(this);   // shows Play's update screen when a new version is out
     }
 
     protected override void OnNewIntent(Android.Content.Intent? intent)

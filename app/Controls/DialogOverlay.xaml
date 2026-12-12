@@ -39,7 +39,7 @@
                     <!-- multiline variant: the soft keyboard shows Enter (new line) instead of Done -->
                     <Editor x:Name="MultiInput" IsVisible="False" AutoSize="TextChanges" Keyboard="Text"
                             MinimumHeightRequest="52" MaximumHeightRequest="180" Margin="0,6"
-                            BackgroundColor="Transparent" FontSize="16" MaxLength="2000"
+                            BackgroundColor="Transparent" FontSize="16" MaxLength="20000"
                             TextColor="{DynamicResource TextMain}" PlaceholderColor="{DynamicResource TextMuted}"
                             Focused="OnInputFocused" Unfocused="OnInputUnfocused" />
                   </Grid>

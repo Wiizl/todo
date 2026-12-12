@@ -32,7 +32,7 @@
             <VerticalStackLayout Padding="2,0,2,24">
                 <Border x:Name="TextBorder" BackgroundColor="{DynamicResource Surface2}" StrokeThickness="2"
                         Stroke="Transparent" StrokeShape="RoundRectangle 16" Padding="16,6">
-                    <Editor x:Name="TextEditor" Keyboard="Text" Placeholder="What needs to be done?" MaxLength="2000"
+                    <Editor x:Name="TextEditor" Keyboard="Text" Placeholder="What needs to be done?" MaxLength="20000"
                             AutoSize="TextChanges" MinimumHeightRequest="140" FontSize="16"
                             BackgroundColor="Transparent"
                             TextColor="{DynamicResource TextMain}" PlaceholderColor="{DynamicResource TextMuted}"

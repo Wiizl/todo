@@ -131,11 +131,20 @@ public partial class CategoryPage : ContentPage
         });
     }
 
+    /// <summary>At most 100 characters and 3 lines, with "..." when cut, so the dialog's buttons stay on screen.</summary>
+    static string ShortText(string? text, int maxChars = 100, int maxLines = 3)
+    {
+        var full = (text ?? "").Replace("\r\n", "\n");
+        var shortText = string.Join("\n", full.Split('\n').Take(maxLines));
+        if (shortText.Length > maxChars) shortText = shortText[..maxChars];
+        return shortText.Length < full.Length ? shortText.TrimEnd() + "..." : full;
+    }
+
     async void OnDeleteEntry(object? sender, EventArgs e)
     {
         if ((sender as BindableObject)?.BindingContext is not TodoItem entry) return;
 
-        bool ok = await Dialog.ConfirmAsync("Delete entry?", $"“{entry.Text}” will be permanently removed.");
+        bool ok = await Dialog.ConfirmAsync("Delete entry?", $"“{ShortText(entry.Text)}” will be permanently removed.");
         if (!ok) return;
 
         _category.Entries.Remove(entry);

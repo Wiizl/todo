@@ -11,7 +11,7 @@
     </ContentPage.Resources>
     <Grid>
         <Grid RowDefinitions="Auto,*,Auto" Padding="20,12,20,20" RowSpacing="10">
-            <VerticalStackLayout Grid.Row="0" Spacing="2" Margin="4,20,0,10">
+            <VerticalStackLayout Grid.Row="0" Spacing="2" Margin="4,8,0,8">
                 <Label Text="My Lists" FontSize="36" FontAttributes="Bold" TextColor="{DynamicResource TextMain}" />
                 <Label x:Name="SubtitleLabel" FontSize="15" TextColor="{DynamicResource TextMuted}" />
             </VerticalStackLayout>

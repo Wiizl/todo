@@ -18,6 +18,8 @@ public class MainTabs : Microsoft.Maui.Controls.TabbedPage
 
         // no page-by-page scrolling through the tabs in between
         this.On<Microsoft.Maui.Controls.PlatformConfiguration.Android>().SetIsSmoothScrollEnabled(false);
+        // no swiping between tabs: a released swipe could leave the line under the tabs stopped part way
+        this.On<Microsoft.Maui.Controls.PlatformConfiguration.Android>().SetIsSwipePagingEnabled(false);
 
         // follow the light/dark palette defined in App.xaml.cs
         SetDynamicResource(BarBackgroundColorProperty, "CardBg");

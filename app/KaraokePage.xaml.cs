@@ -15,10 +15,23 @@ public partial class KaraokePage : ContentPage
     {
         base.OnAppearing();
         NormalizeOrder();
-        List.ItemsSource = null;
-        List.ItemsSource = Store.Karaoke;
+        ShowItems();
         UpdateCount();
     }
+
+    /// <summary>Shows all songs (the live collection, so moves animate) or, while searching, only the matching ones.</summary>
+    void ShowItems()
+    {
+        List.ItemsSource = null;
+        List.ItemsSource = Search.IsActive
+            ? Store.Karaoke.Where(k => Search.Matches(k.Text)).ToList()
+            : Store.Karaoke;
+        bool searching = Search.IsActive;
+        EmptyTitle.Text = searching ? "No matches" : "Nothing here yet";
+        EmptyHint.Text = searching ? "No song contains all of the search words." : "Tap “Add new” to create an entry.";
+    }
+
+    void OnSearchChanged(object? sender, EventArgs e) => ShowItems();
 
     protected override bool OnBackButtonPressed()
     {
@@ -59,6 +72,7 @@ public partial class KaraokePage : ContentPage
                 if (to != from) Store.Karaoke.Move(from, to);
             }
             Store.Save();
+            if (Search.IsActive) ShowItems();   // filtered list is a copy: rebuild it in the new order
             UpdateCount();
         });
     }
@@ -71,6 +85,7 @@ public partial class KaraokePage : ContentPage
         // new entries go above the done ones
         Store.Karaoke.Insert(UndoneCount(), new KaraokeItem { Text = text });
         Store.Save();
+        if (Search.IsActive) ShowItems();
         UpdateCount();
     }
 
@@ -83,6 +98,7 @@ public partial class KaraokePage : ContentPage
 
         Store.Karaoke.Remove(item);
         Store.Save();
+        if (Search.IsActive) ShowItems();
         UpdateCount();
     }
 }

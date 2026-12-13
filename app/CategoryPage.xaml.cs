@@ -31,19 +31,25 @@ public partial class CategoryPage : ContentPage
                 _view.Insert(to, item);
             },
             CommitOrder,
-            index => index < _view.Count && _view[index].Done);   // done items can't be dragged or dragged over
+            // done items can't be dragged or dragged over; nothing can be dragged while the list is filtered
+            index => Search.IsActive || (index < _view.Count && _view[index].Done));
         UpdateCount();
         UpdateIcon();
     }
 
     void Refresh()
     {
-        _view = _category.Entries.ToList();
+        _view = _category.Entries.Where(x => Search.Matches(x.Text)).ToList();
         _knownDone.Clear();
         foreach (var x in _view.Where(x => x.Done)) _knownDone.Add(x);
         List.ItemsSource = null;
         List.ItemsSource = _view;
+        bool searching = Search.IsActive;
+        EmptyTitle.Text = searching ? "No matches" : "Nothing here yet";
+        EmptyHint.Text = searching ? "No entry contains all of the search words." : "Tap “Add new” to create an entry.";
     }
+
+    void OnSearchChanged(object? sender, EventArgs e) => Refresh();
 
     /// <summary>Puts all done entries after the open ones, keeping each group's order (like favourites in the categories list).</summary>
     void NormalizeDone()
@@ -110,7 +116,14 @@ public partial class CategoryPage : ContentPage
                 if (to != from)
                 {
                     _category.Entries.Move(from, to);
-                    DragReorder.MoveItem(List, _view, _view.IndexOf(entry), to);   // float the row to its new place
+                    if (Search.IsActive)
+                    {
+                        // filtered view: move the row to the place it now has among the shown entries
+                        int viewTo = _category.Entries.Where(x => Search.Matches(x.Text)).ToList().IndexOf(entry);
+                        DragReorder.MoveItem(List, _view, _view.IndexOf(entry), viewTo);
+                    }
+                    else
+                        DragReorder.MoveItem(List, _view, _view.IndexOf(entry), to);   // float the row to its new place
                 }
             }
             Store.Save();

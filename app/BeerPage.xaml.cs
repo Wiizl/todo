@@ -32,12 +32,17 @@ public partial class BeerPage : ContentPage
                 (Beer.TypeShots, "Shots"),
                 (Beer.TypePlace, "Places"),
             }
-            .Select(g => new ReviewGroup(g.Item1, g.Item2, Store.Beers.Where(b => b.EffectiveType == g.Item1)))
+            .Select(g => new ReviewGroup(g.Item1, g.Item2, Store.Beers.Where(b => b.EffectiveType == g.Item1 && Search.Matches(b.Title))))
             .Where(g => g.Count > 0)
             .ToList();
         int n = Store.Beers.Count;
         SubtitleLabel.Text = n == 0 ? "Nothing rated yet" : n == 1 ? "1 review" : $"{n} reviews";
+        bool searching = Search.IsActive;
+        EmptyTitle.Text = searching ? "No matches" : "No reviews yet";
+        EmptyHint.Text = searching ? "No review contains all of the search words." : "Tap “Add review” to rate your first one.";
     }
+
+    void OnSearchChanged(object? sender, EventArgs e) => Refresh();
 
     async void OnAddBeer(object? sender, EventArgs e)
         => await Navigation.PushAsync(new BeerEditPage(new Beer(), isNew: true));

@@ -8,8 +8,8 @@
 		<Nullable>enable</Nullable>
 		<ApplicationTitle>Ezīša saraksts</ApplicationTitle>
 		<ApplicationId>com.wiizl.todolists</ApplicationId>
-		<ApplicationDisplayVersion>1.12</ApplicationDisplayVersion>
-		<ApplicationVersion>12</ApplicationVersion>
+		<ApplicationDisplayVersion>1.14</ApplicationDisplayVersion>
+		<ApplicationVersion>14</ApplicationVersion>
 		<SupportedOSPlatformVersion>24.0</SupportedOSPlatformVersion>
 		<TargetFrameworks>net10.0-android</TargetFrameworks>
 	</PropertyGroup>
@@ -22,8 +22,8 @@
 		<AndroidKeyStore>True</AndroidKeyStore>
 		<AndroidSigningKeyStore>C:\keys\myapp.keystore</AndroidSigningKeyStore>
 		<AndroidSigningKeyAlias>com.wiizl</AndroidSigningKeyAlias>
-		<AndroidSigningStorePass>xxx</AndroidSigningStorePass>
-		<AndroidSigningKeyPass>xxx</AndroidSigningKeyPass>
+		<AndroidSigningStorePass>smarts</AndroidSigningStorePass>
+		<AndroidSigningKeyPass>smarts</AndroidSigningKeyPass>
 	</PropertyGroup>
 	<PropertyGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Release|net10.0-android|AnyCPU'">
 	  <AndroidPackageFormat>aab</AndroidPackageFormat>
